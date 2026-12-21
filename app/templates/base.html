@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agente de vagas</title>
+<script>
+// Tema escolhido na tela; sem escolha, segue o do Windows. Roda antes de desenhar a página.
+let theme; try { theme = localStorage.getItem('tema'); } catch {}
+document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('tema', next); } catch {}
+}
+</script>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--fg:#141a2e;--muted:#6b7391;--line:#e4e7f2;--accent:#5b4ee6;--soft:#eeecfd;--ok:#12805c;--okbg:#e2f6ee;--warn:#9a5b00;--warnbg:#fdf0d8;--shadow:0 1px 2px #141a2e0d,0 6px 20px #141a2e0a}
+:root{color-scheme:light}
+:root[data-theme=dark]{--bg:#0e1018;--card:#171a26;--fg:#e9ebf5;--muted:#969dba;--line:#272b3d;--accent:#8f84ff;--soft:#221f43;--ok:#55d3a4;--okbg:#12302a;--warn:#f0b95a;--warnbg:#332714;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI Variable",Segoe UI,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:0 8px 22px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#22b8cf);display:grid;place-items:center;color:#fff}
+aside nav a{display:block;padding:9px 12px;border-radius:9px;color:var(--muted);font-weight:600;margin-bottom:3px}
+aside nav a:hover{background:var(--soft);text-decoration:none}
+aside nav a.on{background:var(--soft);color:var(--accent)}
+main{padding:28px 32px;width:100%;min-width:0}
+.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:12px;margin-bottom:12px}.jobs>.card{margin:0}
+.job>div:last-child{display:flex;flex-direction:column}.job .bar{margin-top:auto;padding-top:12px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:15px;margin:26px 0 10px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{margin:0}.stat b{display:block;font-size:28px;line-height:1.2}.stat span{color:var(--muted);font-size:13px}
+.muted{color:var(--muted);font-size:13px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.pills a{padding:6px 14px;border-radius:30px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:600;font-size:14px}
+.pills a.on{background:var(--accent);border-color:var(--accent);color:#fff;text-decoration:none}
+.job{display:grid;grid-template-columns:58px minmax(0,1fr);gap:16px}
+.ring{width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--n)*1%),var(--line) 0);display:grid;place-items:center}
+.ring i{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-style:normal;font-weight:700}
+.job h3{margin:0;font-size:16.5px}.job h3 a{color:var(--fg)}.job h3 a:hover{color:var(--accent)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.tag{font-size:12px;padding:2px 9px;border-radius:6px;background:var(--soft);color:var(--accent);font-weight:600}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}
+button,.btn{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button:hover,.btn:hover{border-color:var(--accent);text-decoration:none}
+button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--fg)}
+input[type=checkbox]{width:auto;accent-color:var(--accent)}
+textarea{min-height:140px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+label b{display:block;margin-bottom:5px;font-size:13px}
+.check{display:inline-flex;gap:7px;align-items:center;padding:6px 13px;border:1px solid var(--line);border-radius:30px;margin:0 6px 6px 0}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;color:var(--muted)}tr:last-child td{border-bottom:0}
+td select{width:auto}
+summary{cursor:pointer;font-weight:600}
+@media (max-width:760px){.theme{top:14px;right:14px}.shell{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px}.brand{padding-bottom:8px}aside nav{display:flex;gap:4px;flex-wrap:wrap}main{padding:18px 14px}}
+main{position:relative}
+.theme{position:absolute;top:24px;right:32px;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.theme svg{width:19px;height:19px}
+h1,.sub{padding-right:56px}
+[data-theme=light] .to-light,[data-theme=dark] .to-dark{display:none}
+aside nav a{display:flex;align-items:center;gap:11px}
+.ico{width:19px;height:19px;flex:none}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px;align-items:start}
+.fields>.card{margin:0}
+.card h3{margin:0;font-size:15px}.hint{margin:2px 0 12px;color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border-radius:30px;background:var(--soft);font-size:13.5px}
+.x{border:0;background:none;color:var(--muted);padding:0 6px;font-size:17px;line-height:1.2;border-radius:30px}
+.x:hover{color:var(--warn)}
+.add{margin-top:10px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 84px 32px;gap:8px;margin-bottom:6px;align-items:center}
+.line.link{grid-template-columns:130px minmax(0,1fr) 32px}
+.line input{padding:6px 10px}
+.scroll{max-height:340px;overflow:auto;padding-right:4px}
+.save{position:sticky;bottom:0;background:var(--bg);padding:12px 0;margin-top:8px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+{% set path = request.url.path %}
+<div class="shell">
+<aside>
+  <div class="brand"><span class="logo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span> Agente de vagas</div>
+  <nav>
+    <a href="/" class="{{ 'on' if path == '/' }}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Vagas</span></a>
+    <a href="/sites" class="{{ 'on' if path == '/sites' }}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.500 5.500 12 3z"/></svg><span>Meus sites</span></a>
+    <a href="/curriculo" class="{{ 'on' if path == '/curriculo' }}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg><span>Currículo</span></a>
+    <a href="/parametros" class="{{ 'on' if path == '/parametros' }}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Parâmetros</span></a>
+    <a href="/execucoes" class="{{ 'on' if path == '/execucoes' }}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Execuções</span></a>
+  </nav>
+</aside>
+<main>
+<button type="button" class="theme" onclick="toggleTheme()" title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro"><svg class="to-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="to-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg></button>
+{% block content %}{% endblock %}</main>
+</div>
+</body>
+</html>

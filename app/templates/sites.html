@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Meus sites</h1>
+<p class="sub">Onde seu cadastro está em dia e onde falta atualizar ou criar conta.</p>
+<div class="stats">
+  {% for key, label, rows in groups %}<div class="card stat"><b>{{ rows|length }}</b><span>{{ label|lower }}</span></div>{% endfor %}
+</div>
+{% for key, label, rows in groups if rows %}
+<h2>{{ label }}</h2>
+<div class="card"><table>
+  {% for s in rows %}
+  <tr>
+    <td>{% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer"><b>{{ s.name }}</b></a>{% else %}<b>{{ s.name }}</b> <span class="muted">(sem endereço)</span>{% endif %}
+      {% if s.name in automatic %} <span class="tag ok">busca automática</span>{% endif %}</td>
+    <td class="muted">{% if key == 'atualizado' and s.updated %}em {{ s.updated.strftime("%d/%m/%Y") }}{% endif %}</td>
+    <td style="text-align:right"><form method="post" action="/sites/{{ s.id }}">
+      <select name="status" onchange="this.form.submit()">{% for k, l in status.items() %}<option value="{{ k }}" {{ 'selected' if k == s.status }}>{{ l }}</option>{% endfor %}</select></form></td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endfor %}
+<h2>Adicionar site</h2>
+<form method="post" action="/sites" class="card grid">
+  <label><b>Nome</b><input name="name" required maxlength="80"></label>
+  <label><b>Endereço</b><input name="url" placeholder="https://"></label>
+  <label><b>Situação</b><select name="status">{% for k, l in status.items() %}<option value="{{ k }}" {{ 'selected' if k == 'cadastrar' }}>{{ l }}</option>{% endfor %}</select></label>
+  <div style="align-self:end"><button class="primary">Adicionar</button></div>
+</form>
+{% endblock %}

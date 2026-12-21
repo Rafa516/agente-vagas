@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Parâmetros</h1>
+<p class="sub">Tudo o que o agente usa para buscar, filtrar e dar nota.</p>
+{% if salvo %}<div class="card"><span class="tag ok">Salvo</span> As vagas novas foram reavaliadas.</div>{% endif %}
+
+{% macro field(name, title, hint, kind, value) %}
+<div class="card">
+  <h3>{{ title }}</h3>
+  <p class="hint">{{ hint }}</p>
+  <textarea name="{{ name }}" data-kind="{{ kind }}" aria-label="{{ title }}">{{ value }}</textarea>
+</div>
+{% endmacro %}
+
+<form method="post" id="params">
+  <h2>Onde e quando</h2>
+  <div class="card">
+    <div>{% for s in sources %}<label class="check"><input type="checkbox" name="fontes" value="{{ s }}" {{ 'checked' if s in p.fontes }}> {{ s }}</label>{% endfor %}</div>
+    <div class="grid" style="margin-top:10px">
+      <label><b>Horário da busca</b><input type="time" name="horario" value="{{ p.horario }}"></label>
+      <label><b>Páginas por termo</b><input type="number" name="gupy_paginas" value="{{ p.gupy_paginas }}" min="1" max="10"></label>
+      <label><b>Nota mínima (0 a 100)</b><input type="number" name="nota_minima" value="{{ p.nota_minima }}" min="0" max="100"></label>
+      <label><b>Idade máxima da vaga (dias)</b><input type="number" name="idade_maxima_dias" value="{{ p.idade_maxima_dias }}" min="1" max="365"></label>
+    </div>
+    <div style="margin-top:14px">
+      <label class="check"><input type="checkbox" name="somente_remoto" {{ 'checked' if p.somente_remoto }}> Somente remotas</label>
+      <label class="check"><input type="checkbox" name="banco_de_talentos" {{ 'checked' if p.banco_de_talentos }}> Incluir banco de talentos</label>
+    </div>
+  </div>
+
+  <h2>Nota de aderência</h2>
+  <div class="fields">
+    {{ field("cargos", "Cargos no título", "Vale o maior peso encontrado.", "weights", weights.cargos) }}
+    {{ field("tecnologias", "Tecnologias", "Os pesos se somam, até 100.", "weights", weights.tecnologias) }}
+  </div>
+
+  <h2>Busca</h2>
+  <div class="fields">
+    {{ field("termos", "Termos de busca", "O que procurar na Gupy e na Sólides.", "chips", lists.termos) }}
+    {{ field("atalhos", "Sites por link", "Use {termo} no endereço para gerar um link por termo.", "links", lists.atalhos) }}
+  </div>
+
+  <h2>Filtros</h2>
+  <div class="fields">
+    {{ field("bloquear_titulo", "Bloquear pelo título", "Vaga com um destes no título vai para Filtradas.", "chips", lists.bloquear_titulo) }}
+    {{ field("bloquear_descricao", "Bloquear pela descrição", "Frases que descartam a vaga.", "chips", lists.bloquear_descricao) }}
+    {{ field("bloquear_empresas", "Empresas bloqueadas", "Nunca mostrar vagas destas empresas.", "chips", lists.bloquear_empresas) }}
+    {{ field("contratos", "Contratos aceitos", "Ex.: CLT, PJ, Freelance.", "chips", lists.contratos) }}
+  </div>
+
+  <details style="margin-top:20px">
+    <summary>Fontes internacionais (desligadas por padrão)</summary>
+    <div class="fields" style="margin-top:12px">
+      {{ field("termos_internacionais", "Termos em inglês", "Usados no Get on Board e no Remotive.", "chips", lists.termos_internacionais) }}
+      {{ field("regioes_aceitas", "Regiões aceitas", "Só para o Remotive.", "chips", lists.regioes_aceitas) }}
+    </div>
+  </details>
+
+  <div class="save"><button class="primary">Salvar parâmetros</button> <span class="muted" id="dirty"></span></div>
+</form>
+
+<script>
+// Cada editor escreve no <textarea> escondido, no mesmo formato "um item por linha" que o servidor lê.
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const changed = () => { document.getElementById('dirty').textContent = 'Há alterações não salvas.'; };
+const pending = [];
+
+for (const area of document.querySelectorAll('textarea[data-kind]')) {
+  const lines = area.value.split('\n').map(s => s.trim()).filter(Boolean);
+  const kind = area.dataset.kind;
+  const list = el('div', {className: kind === 'chips' ? 'chips' : 'scroll'});
+  area.hidden = true;
+  area.after(list);
+
+  const remover = (row, sync) => el('button', {type: 'button', className: 'x', textContent: '×', title: 'Remover',
+    onclick: () => { row.remove(); sync(); changed(); }});
+
+  if (kind === 'chips') {
+    const sync = () => { area.value = [...list.children].map(c => c.firstChild.textContent).join('\n'); };
+    const add = text => {
+      const chip = el('span', {className: 'chip'}, el('span', {textContent: text}));
+      chip.append(remover(chip, sync));
+      list.append(chip);
+    };
+    lines.forEach(add);
+    const input = el('input', {className: 'add', placeholder: 'Digite e aperte Enter'});
+    const commit = () => {
+      const text = input.value.trim();
+      if (text) { add(text); sync(); changed(); input.value = ''; }
+    };
+    input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
+    pending.push(commit);
+    list.after(input);
+  } else {
+    const links = kind === 'links';
+    const sync = () => {
+      area.value = [...list.children].map(row => {
+        const [a, b] = [...row.querySelectorAll('input')].map(i => i.value.trim());
+        return a && b ? a + (links ? ' | ' : ' = ') + b : '';
+      }).filter(Boolean).join('\n');
+    };
+    const add = (a = '', b = '') => {
+      const row = el('div', {className: links ? 'line link' : 'line'},
+        el('input', {value: a, placeholder: links ? 'Nome' : 'Termo', oninput: () => { sync(); changed(); }}),
+        el('input', {value: b, type: links ? 'url' : 'number', placeholder: links ? 'https://' : 'Peso',
+          oninput: () => { sync(); changed(); }}));
+      row.append(remover(row, sync));
+      list.append(row);
+      return row;
+    };
+    const parsed = lines.map(line => {
+      const cut = links ? line.indexOf('|') : line.lastIndexOf('=');
+      return [line.slice(0, cut).trim(), line.slice(cut + 1).trim()];
+    });
+    if (!links) parsed.sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
+    parsed.forEach(([a, b]) => add(a, b));
+    list.after(el('button', {type: 'button', className: 'add', textContent: '+ Adicionar',
+      onclick: () => add().querySelector('input').focus()}));
+  }
+}
+
+const form = document.getElementById('params');
+form.addEventListener('submit', () => pending.forEach(commit => commit()));
+form.addEventListener('change', changed);
+</script>
+{% endblock %}

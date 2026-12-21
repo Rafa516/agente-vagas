@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Currículo</h1>
+<p class="sub">Guarde a versão atual e veja se os parâmetros da busca combinam com ela. A aplicação não altera nada nos sites de emprego.</p>
+{% if msg %}<div class="card">{{ msg }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card">
+  <label><b>Enviar currículo (PDF, até 5 MB)</b><input type="file" name="file" accept="application/pdf,.pdf" required></label>
+  <p><label class="check"><input type="checkbox" name="marcar" value="1" checked> Marcar os sites atualizados como "Falta atualizar"</label></p>
+  <button class="primary">Enviar</button>
+</form>
+{% if rows %}
+<h2>Versões enviadas</h2>
+<div class="card"><table>
+  {% for r in rows %}
+  <tr><td><b>{{ r.name }}</b> {% if loop.first %}<span class="tag ok">atual</span>{% endif %}</td>
+      <td class="muted">{{ r.uploaded.astimezone().strftime("%d/%m/%Y %H:%M") }} · {{ (r.size / 1024)|round|int }} KB</td>
+      <td style="text-align:right"><a class="btn" href="/curriculo/{{ r.id }}">Baixar</a></td></tr>
+  {% endfor %}
+</table></div>
+{% if suggestions %}
+<h2>No currículo, mas fora da nota</h2>
+<div class="card"><p class="muted" style="margin-top:0">Clique para somar às tecnologias, com peso 4.</p>
+  <div class="bar">{% for t in suggestions %}<form method="post" action="/curriculo/sugestao"><input type="hidden" name="tech" value="{{ t }}"><button>+ {{ t }}</button></form>{% endfor %}</div></div>
+{% endif %}
+{% if missing %}
+<h2>Na nota, mas não achei no currículo</h2>
+<div class="card"><div class="tags" style="margin:0">{% for t in missing %}<span class="tag warn">{{ t }}</span>{% endfor %}</div></div>
+{% endif %}
+{% endif %}
+{% endblock %}

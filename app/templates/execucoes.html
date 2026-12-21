@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Execuções</h1>
+<p class="sub">O que cada busca encontrou.</p>
+<div class="card"><table>
+<tr><th>Início</th><th>Resultados</th><th>Inéditas</th><th>Situação</th></tr>
+{% for r in rows %}
+<tr><td>{{ r.started.astimezone().strftime("%d/%m/%Y %H:%M") }}</td><td>{{ r.found }}</td><td>{{ r.added }}</td>
+<td style="white-space:pre-line">{% if r.errors %}<span class="tag warn">{{ r.errors }}</span>{% elif r.finished %}<span class="tag ok">ok</span>{% else %}em andamento{% endif %}</td></tr>
+{% endfor %}
+</table></div>
+{% endblock %}

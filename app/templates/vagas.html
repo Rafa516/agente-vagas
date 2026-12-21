@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Vagas</h1>
+<p class="sub">{% if running %}Buscando agora… atualize a página em alguns minutos.
+  {% elif last %}Última busca em {{ last.started.astimezone().strftime("%d/%m às %H:%M") }} · {{ last.found }} resultados, {{ last.added }} inéditos{% if last.errors %} · <a href="/execucoes">houve erro em alguma fonte</a>{% endif %}
+  {% else %}Nenhuma busca ainda.{% endif %}</p>
+<div class="stats">
+  <div class="card stat"><b>{{ counts.novas }}</b><span>para analisar</span></div>
+  <div class="card stat"><b>{{ counts.inscritas }}</b><span>já me cadastrei</span></div>
+  <div class="card stat"><b>{{ counts.filtradas }}</b><span>filtradas</span></div>
+</div>
+<div class="bar">
+  <form method="get" style="flex:1;min-width:220px"><input type="hidden" name="aba" value="{{ aba }}"><input name="q" value="{{ q }}" placeholder="Procurar por título ou empresa"></form>
+  <form method="post" action="/buscar"><button class="primary" {% if running %}disabled{% endif %}>Buscar agora</button></form>
+</div>
+<nav class="pills">
+  {% for key, name in tabs.items() %}<a class="{{ 'on' if key == aba }}" href="/?aba={{ key }}">{{ name }} · {{ counts[key] }}</a>{% endfor %}
+</nav>
+<div class="jobs">
+{% for v in rows %}
+<article class="card job">
+  <div>{% if v.status != 'vista' %}<div class="ring" style="--n:{{ v.score }}" title="nota de aderência"><i>{{ v.score }}</i></div>{% endif %}</div>
+  <div>
+    <h3>{% if v.url.startswith('https://') or v.url.startswith('http://') %}<a href="{{ v.url }}" target="_blank" rel="noopener noreferrer">{{ v.title }}</a>{% else %}{{ v.title }}{% endif %}</h3>
+    <div class="muted">{{ v.company or "empresa não informada" }} · {{ v.source }}{% if v.published %} · publicada em {{ v.published.strftime("%d/%m") }}{% endif %}</div>
+    <div class="tags">
+      {% if v.contract %}<span class="tag ok">{{ v.contract }}</span>{% endif %}
+      {% if v.deadline %}<span class="tag warn">prazo {{ v.deadline.strftime("%d/%m") }}</span>{% endif %}
+      {% for m in v.matches.split(', ') if m %}<span class="tag">{{ m }}</span>{% endfor %}
+    </div>
+    {% if v.blocked and aba == 'filtradas' %}<div class="muted">Filtrada: {{ v.blocked }}</div>{% endif %}
+    <div class="bar">
+      {% if v.status != 'inscrita' %}<form method="post" action="/vaga/{{ v.id }}/inscrita"><button class="primary">Já me cadastrei</button></form>{% endif %}
+      {% if v.status in ('nova', 'vista') %}<form method="post" action="/vaga/{{ v.id }}/descartada"><button>Não quero</button></form>
+      <form method="post" action="/vaga/{{ v.id }}/repetida"><button>É repetida</button></form>
+      {% else %}<form method="post" action="/vaga/{{ v.id }}/nova"><button>Desfazer</button></form>{% endif %}
+    </div>
+  </div>
+</article>
+{% else %}
+<div class="card muted">Nada nesta aba.</div>
+{% endfor %}
+</div>
+{% if atalhos %}
+<h2>Buscar direto no site</h2>
+<p class="muted">Estes sites recusam robôs; os links abrem a busca pronta.</p>
+{% for name, links in atalhos %}
+<details class="card"><summary>{{ name }}</summary>
+  <div class="bar" style="margin-top:12px">{% for label, url in links %}<a class="btn" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>{% endfor %}</div>
+</details>
+{% endfor %}
+{% endif %}
+{% endblock %}
