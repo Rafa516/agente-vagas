@@ -36,7 +36,8 @@ def page(request: Request, msg: str = ""):
     have = {core.normalize(t) for t in techs}
     suggestions = [t for t in KNOWN if core.has(t, text) and core.normalize(t) not in have]
     missing = [t for t in techs if not core.has(t, text)] if text else []
-    messages = {"ok": "Currículo enviado.", "tipo": "Envie um arquivo PDF.", "grande": "O arquivo passa de 5 MB."}
+    messages = {"ok": "Currículo enviado.", "removido": "Currículo removido.",
+                "igual": "Este arquivo é igual ao atual: nada mudou.", "tipo": "Envie um arquivo PDF.", "grande": "O arquivo passa de 5 MB."}
     return request.app.state.templates.TemplateResponse(request, "curriculo.html", {
         "rows": rows, "suggestions": suggestions, "missing": missing, "msg": messages.get(msg, "")})
 
@@ -54,6 +55,9 @@ async def upload(file: UploadFile = File(...), marcar: str = Form("")):
         content = ""
     name = re.split(r"[\\/]", file.filename or "curriculo.pdf")[-1][:120]
     with core.db() as conn:
+        current = conn.execute("SELECT data FROM curriculos ORDER BY id DESC LIMIT 1").fetchone()
+        if current and bytes(current["data"]) == data:  # mesmo arquivo: não é versão nova
+            return RedirectResponse("/curriculo?msg=igual", status_code=303)
         conn.execute("INSERT INTO curriculos (name, data, content) VALUES (%s, %s, %s)",
                      [name, data, content.replace("\x00", "")])
         if marcar:
@@ -69,6 +73,13 @@ def download(cv_id: int):
         return Response(status_code=404)
     return Response(bytes(row["data"]), media_type="application/pdf",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(row['name'])}"})
+
+
+@router.post("/curriculo/{cv_id}/remover")
+def remove(cv_id: int):
+    with core.db() as conn:
+        conn.execute("DELETE FROM curriculos WHERE id = %s", [cv_id])
+    return RedirectResponse("/curriculo?msg=removido", status_code=303)
 
 
 @router.post("/curriculo/sugestao")

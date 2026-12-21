@@ -90,7 +90,7 @@ Controle do seu cadastro em cada site: **Atualizado**, **Falta atualizar**, **Fa
 
 ### Currículo
 
-- Envia um PDF (até 5 MB) e guarda as versões anteriores.
+- Envia um PDF (até 5 MB) e guarda as versões anteriores. Cada versão pode ser baixada ou removida; reenviar o mesmo arquivo não cria versão nova.
 - Ao enviar, pode marcar os sites atualizados como "Falta atualizar".
 - Mostra tecnologias do currículo que ainda não contam na nota, com um clique para incluir, e as que contam na nota mas não aparecem no currículo.
 
