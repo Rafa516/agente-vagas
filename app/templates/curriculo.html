@@ -1,41 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Currículo</h1>
-<p class="sub">Guarde a versão atual e veja se os parâmetros da busca combinam com ela. A aplicação não altera nada nos sites de emprego.</p>
-{% if msg %}<div class="card">{{ msg }}</div>{% endif %}
-<div class="split">
-<section>
-  <h2>Enviar</h2>
-  <form method="post" enctype="multipart/form-data" class="card stack">
-    <label><b>Arquivo PDF, até 5 MB</b><input type="file" name="file" accept="application/pdf,.pdf" required></label>
-    <label class="check"><input type="checkbox" name="marcar" value="1" checked> Marcar os sites atualizados como "Falta atualizar"</label>
-    <div><button class="primary">Enviar currículo</button></div>
-  </form>
-  <h2>Versões guardadas</h2>
-  <div class="card">
-  {% for r in rows %}
-    <div class="row">
-      <div class="grow"><b>{{ r.name }}</b> {% if loop.first %}<span class="tag ok">atual</span>{% endif %}
-        <div class="muted">{{ r.uploaded.astimezone().strftime("%d/%m/%Y às %H:%M") }} · {{ (r.size / 1024)|round|int }} KB</div></div>
-      <a class="btn" href="/curriculo/{{ r.id }}">Baixar</a>
-      <form method="post" action="/curriculo/{{ r.id }}/remover" onsubmit="return confirm('Remover esta versão do currículo? Não dá para desfazer.')"><button class="danger">Remover</button></form>
+<h1 class="h4 mb-1">Currículo</h1>
+<p class="text-body-secondary small mb-3">Guarde a versão atual e veja se os parâmetros da busca combinam com ela. A aplicação não altera nada nos sites de emprego.</p>
+{% if msg %}<div class="alert alert-info alert-dismissible fade show py-2" role="alert">{{ msg }}<button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fechar"></button></div>{% endif %}
+<div class="row g-3">
+  <div class="col-xl-6 vstack gap-3">
+    <div class="card">
+      <div class="card-header fw-semibold">Enviar currículo</div>
+      <form method="post" enctype="multipart/form-data" class="card-body">
+        <label class="form-label" for="arquivo">Arquivo PDF, até 5 MB</label>
+        <input class="form-control mb-3" id="arquivo" type="file" name="file" accept="application/pdf,.pdf" required>
+        <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="marcar" name="marcar" value="1" checked><label class="form-check-label" for="marcar">Marcar os sites atualizados como "Falta atualizar"</label></div>
+        <button class="btn btn-primary">Enviar</button>
+      </form>
     </div>
-  {% else %}
-    <span class="muted">Nenhum currículo enviado.</span>
-  {% endfor %}
+    <div class="card">
+      <div class="card-header fw-semibold">Versões guardadas</div>
+      <ul class="list-group list-group-flush">
+      {% for r in rows %}
+        <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-2">
+          <div class="flex-grow-1"><span class="fw-semibold">{{ r.name }}</span> {% if loop.first %}<span class="badge bg-success-subtle text-success-emphasis">atual</span>{% endif %}
+            <div class="text-body-secondary small">{{ r.uploaded.astimezone().strftime("%d/%m/%Y às %H:%M") }} · {{ (r.size / 1024)|round|int }} KB</div></div>
+          <a class="btn btn-sm btn-outline-secondary" href="/curriculo/{{ r.id }}">Baixar</a>
+          <form method="post" action="/curriculo/{{ r.id }}/remover" data-confirm="Remover a versão de {{ r.uploaded.astimezone().strftime('%d/%m/%Y às %H:%M') }}? Não dá para desfazer."><button class="btn btn-sm btn-outline-danger">Remover</button></form>
+        </li>
+      {% else %}
+        <li class="list-group-item bg-transparent text-body-secondary">Nenhum currículo enviado.</li>
+      {% endfor %}
+      </ul>
+    </div>
   </div>
-</section>
-<section>
-  <h2>No currículo, mas fora da nota</h2>
-  <div class="card">
-    {% if suggestions %}<p class="hint">Clique para somar às tecnologias, com peso 4.</p>
-    <div class="bar">{% for t in suggestions %}<form method="post" action="/curriculo/sugestao"><input type="hidden" name="tech" value="{{ t }}"><button class="small">+ {{ t }}</button></form>{% endfor %}</div>
-    {% else %}<span class="muted">{{ "Tudo o que reconheci já conta na nota." if rows else "Envie o currículo para comparar." }}</span>{% endif %}
+  <div class="col-xl-6 vstack gap-3">
+    <div class="card">
+      <div class="card-header fw-semibold">No currículo, mas fora da nota</div>
+      <div class="card-body">
+        {% if suggestions %}<p class="text-body-secondary small">Clique para somar às tecnologias, com peso 4.</p>
+        <div class="d-flex flex-wrap gap-2">{% for t in suggestions %}<form method="post" action="/curriculo/sugestao"><input type="hidden" name="tech" value="{{ t }}"><button class="btn btn-sm btn-outline-primary rounded-pill">+ {{ t }}</button></form>{% endfor %}</div>
+        {% else %}<span class="text-body-secondary">{{ "Tudo o que reconheci já conta na nota." if rows else "Envie o currículo para comparar." }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header fw-semibold">Na nota, mas não achei no currículo</div>
+      <div class="card-body d-flex flex-wrap gap-2">{% for t in missing %}<span class="badge bg-warning-subtle text-warning-emphasis">{{ t }}</span>{% else %}<span class="text-body-secondary">Nada a mostrar.</span>{% endfor %}</div>
+    </div>
   </div>
-  <h2>Na nota, mas não achei no currículo</h2>
-  <div class="card">
-    <div class="bar">{% for t in missing %}<span class="tag warn">{{ t }}</span>{% else %}<span class="muted">Nada a mostrar.</span>{% endfor %}</div>
-  </div>
-</section>
 </div>
 {% endblock %}

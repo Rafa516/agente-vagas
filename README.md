@@ -26,7 +26,7 @@ Ela **só garimpa e analisa**. Não faz login em nenhum site, não guarda senhas
 3. Calcula a nota de aderência e separa as que não passam nos filtros, dizendo o motivo.
 4. Mostra o resultado em `http://localhost:8090`.
 
-Feita em Python 3.13 (FastAPI), PostgreSQL 17 e Docker Compose. O filtro é por regras e palavras, sem IA e sem custo de API.
+Feita em Python 3.13 (FastAPI), Bootstrap 5, PostgreSQL 17 e Docker Compose. O Bootstrap é carregado do CDN jsDelivr, com verificação de integridade. O filtro é por regras e palavras, sem IA e sem custo de API.
 
 ## Requisitos
 

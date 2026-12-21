@@ -1,64 +1,69 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Parâmetros</h1>
-<p class="sub">Tudo o que o agente usa para buscar, filtrar e dar nota.</p>
-{% if salvo %}<div class="card"><span class="tag ok">Salvo</span> As vagas novas foram reavaliadas.</div>{% endif %}
+<h1 class="h4 mb-1">Parâmetros</h1>
+<p class="text-body-secondary small mb-3">Tudo o que o agente usa para buscar, filtrar e dar nota.</p>
+{% if salvo %}<div class="alert alert-success alert-dismissible fade show py-2" role="alert">Salvo. As vagas novas foram reavaliadas.<button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fechar"></button></div>{% endif %}
 
 {% macro field(name, title, hint, kind, value) %}
-<div class="card">
-  <h3>{{ title }}</h3>
-  <p class="hint">{{ hint }}</p>
-  <textarea name="{{ name }}" data-kind="{{ kind }}" aria-label="{{ title }}">{{ value }}</textarea>
+<div class="col">
+  <div class="card h-100">
+    <div class="card-header"><div class="fw-semibold">{{ title }}</div><div class="text-body-secondary small">{{ hint }}</div></div>
+    <div class="card-body"><textarea class="form-control" name="{{ name }}" data-kind="{{ kind }}" aria-label="{{ title }}">{{ value }}</textarea></div>
+  </div>
 </div>
+{% endmacro %}
+{% macro switch(name, title, on, value="on") %}
+<div class="form-check form-switch form-check-inline"><input class="form-check-input" type="checkbox" role="switch" id="{{ name }}-{{ value }}" name="{{ name }}" value="{{ value }}" {{ 'checked' if on }}><label class="form-check-label" for="{{ name }}-{{ value }}">{{ title }}</label></div>
 {% endmacro %}
 
 <form method="post" id="params">
-  <h2>Onde e quando</h2>
-  <div class="card">
-    <div>{% for s in sources %}<label class="check"><input type="checkbox" name="fontes" value="{{ s }}" {{ 'checked' if s in p.fontes }}> {{ s }}</label>{% endfor %}</div>
-    <div class="grid" style="margin-top:10px">
-      <label><b>Horário da busca</b><input type="time" name="horario" value="{{ p.horario }}"></label>
-      <label><b>Páginas por termo</b><input type="number" name="gupy_paginas" value="{{ p.gupy_paginas }}" min="1" max="10"></label>
-      <label><b>Nota mínima (0 a 100)</b><input type="number" name="nota_minima" value="{{ p.nota_minima }}" min="0" max="100"></label>
-      <label><b>Idade máxima da vaga (dias)</b><input type="number" name="idade_maxima_dias" value="{{ p.idade_maxima_dias }}" min="1" max="365"></label>
+  <ul class="nav nav-tabs mb-3" role="tablist">
+    {% for id, name in [("onde", "Onde e quando"), ("nota", "Nota de aderência"), ("busca", "Busca"), ("filtros", "Filtros")] %}
+    <li class="nav-item" role="presentation"><button type="button" class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" data-bs-target="#{{ id }}" role="tab">{{ name }}</button></li>
+    {% endfor %}
+  </ul>
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="onde" role="tabpanel">
+      <div class="card"><div class="card-body">
+        <div class="mb-2 fw-semibold small">Sites com busca automática</div>
+        <div class="mb-3">{% for s in sources %}{{ switch("fontes", s, s in p.fontes, s) }}{% endfor %}</div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6 col-xl-3"><label class="form-label small">Horário da busca</label><input class="form-control" type="time" name="horario" value="{{ p.horario }}"></div>
+          <div class="col-sm-6 col-xl-3"><label class="form-label small">Páginas por termo</label><input class="form-control" type="number" name="gupy_paginas" value="{{ p.gupy_paginas }}" min="1" max="10"></div>
+          <div class="col-sm-6 col-xl-3"><label class="form-label small">Nota mínima (0 a 100)</label><input class="form-control" type="number" name="nota_minima" value="{{ p.nota_minima }}" min="0" max="100"></div>
+          <div class="col-sm-6 col-xl-3"><label class="form-label small">Idade máxima da vaga (dias)</label><input class="form-control" type="number" name="idade_maxima_dias" value="{{ p.idade_maxima_dias }}" min="1" max="365"></div>
+        </div>
+        {{ switch("somente_remoto", "Somente remotas", p.somente_remoto) }}
+        {{ switch("banco_de_talentos", "Incluir banco de talentos", p.banco_de_talentos) }}
+      </div></div>
     </div>
-    <div style="margin-top:14px">
-      <label class="check"><input type="checkbox" name="somente_remoto" {{ 'checked' if p.somente_remoto }}> Somente remotas</label>
-      <label class="check"><input type="checkbox" name="banco_de_talentos" {{ 'checked' if p.banco_de_talentos }}> Incluir banco de talentos</label>
+    <div class="tab-pane fade" id="nota" role="tabpanel">
+      <div class="row row-cols-1 row-cols-lg-2 g-3">
+        {{ field("cargos", "Cargos no título", "Vale o maior peso encontrado.", "weights", weights.cargos) }}
+        {{ field("tecnologias", "Tecnologias", "Os pesos se somam, até 100.", "weights", weights.tecnologias) }}
+      </div>
+    </div>
+    <div class="tab-pane fade" id="busca" role="tabpanel">
+      <div class="row row-cols-1 row-cols-lg-2 g-3">
+        {{ field("termos", "Termos de busca", "O que procurar na Gupy e na Sólides.", "chips", lists.termos) }}
+        {{ field("atalhos", "Sites por link", "Use {termo} no endereço para gerar um link por termo.", "links", lists.atalhos) }}
+        {{ field("termos_internacionais", "Termos em inglês", "Usados no Get on Board e no Remotive.", "chips", lists.termos_internacionais) }}
+        {{ field("regioes_aceitas", "Regiões aceitas", "Só para o Remotive.", "chips", lists.regioes_aceitas) }}
+      </div>
+    </div>
+    <div class="tab-pane fade" id="filtros" role="tabpanel">
+      <div class="row row-cols-1 row-cols-lg-2 g-3">
+        {{ field("bloquear_titulo", "Bloquear pelo título", "Vaga com um destes no título vai para Filtradas.", "chips", lists.bloquear_titulo) }}
+        {{ field("bloquear_descricao", "Bloquear pela descrição", "Frases que descartam a vaga.", "chips", lists.bloquear_descricao) }}
+        {{ field("bloquear_empresas", "Empresas bloqueadas", "Nunca mostrar vagas destas empresas.", "chips", lists.bloquear_empresas) }}
+        {{ field("contratos", "Contratos aceitos", "Ex.: CLT, PJ, Freelance.", "chips", lists.contratos) }}
+      </div>
     </div>
   </div>
-
-  <h2>Nota de aderência</h2>
-  <div class="fields">
-    {{ field("cargos", "Cargos no título", "Vale o maior peso encontrado.", "weights", weights.cargos) }}
-    {{ field("tecnologias", "Tecnologias", "Os pesos se somam, até 100.", "weights", weights.tecnologias) }}
-  </div>
-
-  <h2>Busca</h2>
-  <div class="fields">
-    {{ field("termos", "Termos de busca", "O que procurar na Gupy e na Sólides.", "chips", lists.termos) }}
-    {{ field("atalhos", "Sites por link", "Use {termo} no endereço para gerar um link por termo.", "links", lists.atalhos) }}
-  </div>
-
-  <h2>Filtros</h2>
-  <div class="fields">
-    {{ field("bloquear_titulo", "Bloquear pelo título", "Vaga com um destes no título vai para Filtradas.", "chips", lists.bloquear_titulo) }}
-    {{ field("bloquear_descricao", "Bloquear pela descrição", "Frases que descartam a vaga.", "chips", lists.bloquear_descricao) }}
-    {{ field("bloquear_empresas", "Empresas bloqueadas", "Nunca mostrar vagas destas empresas.", "chips", lists.bloquear_empresas) }}
-    {{ field("contratos", "Contratos aceitos", "Ex.: CLT, PJ, Freelance.", "chips", lists.contratos) }}
-  </div>
-
-  <details style="margin-top:20px">
-    <summary>Fontes internacionais (desligadas por padrão)</summary>
-    <div class="fields" style="margin-top:12px">
-      {{ field("termos_internacionais", "Termos em inglês", "Usados no Get on Board e no Remotive.", "chips", lists.termos_internacionais) }}
-      {{ field("regioes_aceitas", "Regiões aceitas", "Só para o Remotive.", "chips", lists.regioes_aceitas) }}
-    </div>
-  </details>
-
-  <div class="save"><button class="primary">Salvar parâmetros</button> <span class="muted" id="dirty"></span></div>
+  <div class="sticky-bottom bg-body border-top py-3 mt-3"><button class="btn btn-primary">Salvar parâmetros</button> <span class="text-body-secondary small ms-2" id="dirty"></span></div>
 </form>
-
+{% endblock %}
+{% block scripts %}
 <script>
 // Cada editor escreve no <textarea> escondido, no mesmo formato "um item por linha" que o servidor lê.
 const el = (tag, props = {}, ...children) => {
@@ -72,22 +77,22 @@ const pending = [];
 for (const area of document.querySelectorAll('textarea[data-kind]')) {
   const lines = area.value.split('\n').map(s => s.trim()).filter(Boolean);
   const kind = area.dataset.kind;
-  const list = el('div', {className: kind === 'chips' ? 'chips' : 'scroll'});
+  const list = el('div', {className: kind === 'chips' ? 'd-flex flex-wrap gap-2' : 'scroll vstack gap-2 pe-1'});
   area.hidden = true;
   area.after(list);
 
-  const remover = (row, sync) => el('button', {type: 'button', className: 'x', textContent: '×', title: 'Remover',
+  const remover = (row, sync) => el('button', {type: 'button', className: 'btn-close flex-shrink-0', title: 'Remover', ariaLabel: 'Remover',
     onclick: () => { row.remove(); sync(); changed(); }});
 
   if (kind === 'chips') {
     const sync = () => { area.value = [...list.children].map(c => c.firstChild.textContent).join('\n'); };
     const add = text => {
-      const chip = el('span', {className: 'chip'}, el('span', {textContent: text}));
-      chip.append(remover(chip, sync));
+      const chip = el('span', {className: 'badge rounded-pill bg-primary-subtle text-primary-emphasis d-inline-flex align-items-center gap-2 py-2 ps-3 pe-2 fw-normal fs-6'}, el('span', {textContent: text}));
+      chip.append(Object.assign(remover(chip, sync), {style: 'font-size:.6rem'}));
       list.append(chip);
     };
     lines.forEach(add);
-    const input = el('input', {className: 'add', placeholder: 'Digite e aperte Enter'});
+    const input = el('input', {className: 'form-control mt-3', placeholder: 'Digite e aperte Enter'});
     const commit = () => {
       const text = input.value.trim();
       if (text) { add(text); sync(); changed(); input.value = ''; }
@@ -104,9 +109,9 @@ for (const area of document.querySelectorAll('textarea[data-kind]')) {
       }).filter(Boolean).join('\n');
     };
     const add = (a = '', b = '') => {
-      const row = el('div', {className: links ? 'line link' : 'line'},
-        el('input', {value: a, placeholder: links ? 'Nome' : 'Termo', oninput: () => { sync(); changed(); }}),
-        el('input', {value: b, type: links ? 'url' : 'number', placeholder: links ? 'https://' : 'Peso',
+      const row = el('div', {className: 'd-flex align-items-center gap-2'},
+        el('input', {className: 'form-control form-control-sm', style: links ? 'max-width:140px' : '', value: a, placeholder: links ? 'Nome' : 'Termo', oninput: () => { sync(); changed(); }}),
+        el('input', {className: 'form-control form-control-sm', style: links ? '' : 'max-width:90px', value: b, type: links ? 'url' : 'number', placeholder: links ? 'https://' : 'Peso',
           oninput: () => { sync(); changed(); }}));
       row.append(remover(row, sync));
       list.append(row);
@@ -118,7 +123,7 @@ for (const area of document.querySelectorAll('textarea[data-kind]')) {
     });
     if (!links) parsed.sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
     parsed.forEach(([a, b]) => add(a, b));
-    list.after(el('button', {type: 'button', className: 'add', textContent: '+ Adicionar',
+    list.after(el('button', {type: 'button', className: 'btn btn-sm btn-outline-primary mt-3', textContent: '+ Adicionar',
       onclick: () => add().querySelector('input').focus()}));
   }
 }

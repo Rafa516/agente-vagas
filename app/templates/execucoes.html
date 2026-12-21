@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Execuções</h1>
-<p class="sub">O que cada busca encontrou.</p>
-<div class="card"><table>
-<tr><th>Início</th><th>Resultados</th><th>Inéditas</th><th>Situação</th></tr>
+<h1 class="h4 mb-1">Execuções</h1>
+<p class="text-body-secondary small mb-3">O que cada busca encontrou.</p>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+<thead><tr><th>Início</th><th class="text-end">Resultados</th><th class="text-end">Inéditas</th><th>Situação</th></tr></thead>
+<tbody>
 {% for r in rows %}
-<tr><td>{{ r.started.astimezone().strftime("%d/%m/%Y %H:%M") }}</td><td>{{ r.found }}</td><td>{{ r.added }}</td>
-<td style="white-space:pre-line">{% if r.errors %}<span class="tag warn">{{ r.errors }}</span>{% elif r.finished %}<span class="tag ok">ok</span>{% else %}em andamento{% endif %}</td></tr>
+<tr><td>{{ r.started.astimezone().strftime("%d/%m/%Y %H:%M") }}</td><td class="text-end">{{ r.found }}</td><td class="text-end">{{ r.added }}</td>
+<td style="white-space:pre-line">{% if r.errors %}<span class="badge bg-warning-subtle text-warning-emphasis text-wrap text-start">{{ r.errors }}</span>{% elif r.finished %}<span class="badge bg-success-subtle text-success-emphasis">ok</span>{% else %}<span class="spinner-border spinner-border-sm me-1"></span>em andamento{% endif %}</td></tr>
+{% else %}
+<tr><td colspan="4" class="text-body-secondary">Nenhuma execução ainda.</td></tr>
 {% endfor %}
-</table></div>
+</tbody>
+</table></div></div>
 {% endblock %}
